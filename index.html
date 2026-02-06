@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Crystal Clash - Telegram Mini Game</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fff;
+            user-select: none;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 10px;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .user-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .username {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .level {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .currency {
+            display: flex;
+            gap: 15px;
+        }
+
+        .currency-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Navigation */
+        .nav {
+            display: flex;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 5px;
+            margin-bottom: 15px;
+            gap: 5px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: none;
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-btn.active {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Battle Screen */
+        .battle-arena {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            min-height: 300px;
+        }
+
+        .battle-status {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        .teams {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .team {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .team-label {
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .creature-slot {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .creature-slot.empty {
+            opacity: 0.5;
+            border: 2px dashed rgba(255,255,255,0.3);
+        }
+
+        .creature-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .creature-info {
+            flex: 1;
+        }
+
+        .creature-name {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .creature-hp-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .creature-hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #56ab2f 0%, #a8e063 100%);
+            transition: width 0.5s;
+        }
+
+        .creature-stats {
+            font-size: 10px;
+            opacity: 0.8;
+            margin-top: 3px;
+        }
+
+        .battle-log {
+            background: rgba(0,0,0,0.5);
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .log-entry {
+            font-size: 12px;
+            margin-bottom: 5px;
+            opacity: 0.9;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 0.9; transform: translateY(0); }
+        }
+
+        /* Collection Screen */
+        .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .creature-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .creature-card:active {
+            transform: scale(0.95);
+        }
+
+        .creature-card.owned {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .creature-card.locked {
+            opacity: 0.5;
+        }
+
+        .creature-card-icon {
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .creature-card-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        .creature-card-rarity {
+            font-size: 11px;
+            text-align: center;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+
+        .creature-card-stats {
+            display: flex;
+            justify-content: space-around;
+            font-size: 11px;
+            background: rgba(0,0,0,0.3);
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .rarity-common { color: #95a5a6; }
+        .rarity-rare { color: #3498db; }
+        .rarity-epic { color: #9b59b6; }
+        .rarity-legendary { color: #f39c12; }
+
+        /* Team Builder */
+        .team-builder {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .team-slots {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .team-slot {
+            background: rgba(255,255,255,0.1);
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-slot.filled {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+
+        .team-slot:active {
+            transform: scale(0.98);
+        }
+
+        /* Shop */
+        .shop-section {
+            margin-bottom: 25px;
+        }
+
+        .shop-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-left: 5px;
+        }
+
+        .shop-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .shop-item {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shop-item-info {
+            flex: 1;
+        }
+
+        .shop-item-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .shop-item-desc {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+
+        .shop-item-price {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffd700;
+        }
+
+        .buy-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .buy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .buy-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Profile */
+        .profile-section {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .profile-details {
+            flex: 1;
+        }
+
+        .profile-name {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .profile-rank {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .profile-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .achievement {
+            aspect-ratio: 1;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            position: relative;
+        }
+
+        .achievement.locked {
+            opacity: 0.3;
+        }
+
+        .achievement-new {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 12px;
+            height: 12px;
+            background: #e74c3c;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.98);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 25px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        /* Leaderboard */
+        .leaderboard-list {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .leaderboard-item:last-child {
+            border-bottom: none;
+        }
+
+        .leaderboard-rank {
+            width: 35px;
+            height: 35px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .leaderboard-rank.top {
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+        }
+
+        .leaderboard-info {
+            flex: 1;
+        }
+
+        .leaderboard-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .leaderboard-score {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 2000;
+            display: none;
+            animation: slideDown 0.3s;
+        }
+
+        .notification.active {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from { transform: translate(-50%, -100%); }
+            to { transform: translate(-50%, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="user-info">
+                <div class="avatar" id="userAvatar">👤</div>
+                <div class="user-stats">
+                    <div class="username" id="username">Player</div>
+                    <div class="level">Level <span id="userLevel">1</span></div>
+                </div>
+            </div>
+            <div class="currency">
+                <div class="currency-item">
+                    ⭐ <span id="starsCount">0</span>
+                </div>
+                <div class="currency-item">
+                    💎 <span id="gemsCount">100</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav">
+            <button class="nav-btn active" onclick="switchScreen('battle')">⚔️ Бой</button>
+            <button class="nav-btn" onclick="switchScreen('collection')">📦 Коллекция</button>
+            <button class="nav-btn" onclick="switchScreen('shop')">🛒 Магазин</button>
+            <button class="nav-btn" onclick="switchScreen('profile')">👤 Профиль</button>
+        </div>
+
+        <!-- Battle Screen -->
+        <div class="screen active" id="battleScreen">
+            <div class="battle-arena">
+                <div class="battle-status" id="battleStatus">Готов к бою!</div>
+                
+                <div class="teams">
+                    <div class="team">
+                        <div class="team-label">Ваша команда</div>
+                        <div id="playerTeam"></div>
+                    </div>
+                    <div class="team">
+                        <div class="team-label">Противник</div>
+                        <div id="enemyTeam"></div>
+                    </div>
+                </div>
+
+                <div class="battle-log" id="battleLog"></div>
+            </div>
+
+            <button class="btn-primary" onclick="startBattle()" id="battleBtn">🎮 Начать бой!</button>
+            <button class="btn-secondary" onclick="switchScreen('teamBuilder')">⚙️ Изменить команду</button>
+        </div>
+
+        <!-- Collection Screen -->
+        <div class="screen" id="collectionScreen">
+            <div class="collection-grid" id="collectionGrid"></div>
+        </div>
+
+        <!-- Team Builder Screen -->
+        <div class="screen" id="teamBuilderScreen">
+            <div class="team-builder">
+                <h2 style="margin-bottom: 20px; text-align: center;">Соберите команду (5 существ)</h2>
+                <div class="team-slots" id="teamSlots"></div>
+            </div>
+            <button class="btn-primary" onclick="saveTeam()">💾 Сохранить команду</button>
+            <button class="btn-secondary" onclick="switchScreen('battle')">← Назад</button>
+        </div>
+
+        <!-- Shop Screen -->
+        <div class="screen" id="shopScreen">
+            <div class="shop-section">
+                <div class="shop-title">💎 Кристаллы</div>
+                <div class="shop-grid">
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Пачка кристаллов</div>
+                            <div class="shop-item-desc">100 кристаллов для открытия существ</div>
+                            <div class="shop-item-price">⭐ 10 звёзд</div>
+                        </div>
+                        <button class="buy-btn" onclick="buyWithStars('gems_100', 10)">Купить</button>
+                    </div>
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Сундук кристаллов</div>
+                            <div class="shop-item-desc">500 кристаллов + бонус</div>
+                            <div class="shop-item-price">⭐ 40 звёзд</div>
+                        </div>
+                        <button class="buy-btn" onclick="buyWithStars('gems_500', 40)">Купить</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shop-section">
+                <div class="shop-title">🎨 Визуальные улучшения</div>
+                <div class="shop-grid">
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Золотая рамка профиля</div>
+                            <div class="shop-item-desc">Эксклюзивная рамка для профиля</div>
+                            <div class="shop-item-price">⭐ 25 звёзд</div>
+                        </div>
+                        <button class="buy-btn" onclick="buyWithStars('golden_frame', 25)">Купить</button>
+                    </div>
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Анимированный аватар</div>
+                            <div class="shop-item-desc">Уникальная анимация профиля</div>
+                            <div class="shop-item-price">⭐ 50 звёзд</div>
+                        </div>
+                        <button class="buy-btn" onclick="buyWithStars('animated_avatar', 50)">Купить</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shop-section">
+                <div class="shop-title">🏆 Редкие артефакты</div>
+                <div class="shop-grid">
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Древний медальон</div>
+                            <div class="shop-item-desc">Коллекционный артефакт #1</div>
+                            <div class="shop-item-price">⭐ 100 звёзд</div>
+                        </div>
+                        <button class="buy-btn" onclick="buyWithStars('artifact_1', 100)">Купить</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shop-section">
+                <div class="shop-title">📦 Открытие существ</div>
+                <div class="shop-grid">
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Базовый призыв</div>
+                            <div class="shop-item-desc">Открыть случайное существо</div>
+                            <div class="shop-item-price">💎 50 кристаллов</div>
+                        </div>
+                        <button class="buy-btn" onclick="summonCreature('basic')">Призвать</button>
+                    </div>
+                    <div class="shop-item">
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">Премиум призыв</div>
+                            <div class="shop-item-desc">Гарантия редкого существа!</div>
+                            <div class="shop-item-price">💎 150 кристаллов</div>
+                        </div>
+                        <button class="buy-btn" onclick="summonCreature('premium')">Призвать</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Screen -->
+        <div class="screen" id="profileScreen">
+            <div class="profile-section">
+                <div class="profile-header">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-details">
+                        <div class="profile-name" id="profileName">Player</div>
+                        <div class="profile-rank">Ранг: <span id="profileRank">Новичок</span></div>
+                    </div>
+                </div>
+
+                <div class="profile-stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalBattles">0</div>
+                        <div class="stat-label">Боёв</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalWins">0</div>
+                        <div class="stat-label">Побед</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="winRate">0%</div>
+                        <div class="stat-label">Винрейт</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <div class="shop-title">🏆 Достижения</div>
+                <div class="achievements-grid" id="achievementsGrid"></div>
+            </div>
+
+            <div class="profile-section">
+                <div class="shop-title">🎖️ Топ игроков</div>
+                <div class="leaderboard-list" id="leaderboardList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-body" id="modalBody"></div>
+            <button class="btn-primary" onclick="closeModal()">Закрыть</button>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp initialization
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Game state
+        const gameState = {
+            user: {
+                id: tg.initDataUnsafe?.user?.id || 'demo_user',
+                username: tg.initDataUnsafe?.user?.first_name || 'Player',
+                level: 1,
+                exp: 0,
+                stars: 0,
+                gems: 100,
+                ownedCreatures: [],
+                currentTeam: [],
+                stats: {
+                    battles: 0,
+                    wins: 0,
+                    losses: 0
+                },
+                achievements: [],
+                artifacts: []
+            },
+            creatures: [],
+            currentScreen: 'battle',
+            battleInProgress: false
+        };
+
+        // Creature database
+        const creatureDatabase = [
+            { id: 1, name: 'Огненный дракон', icon: '🐉', rarity: 'legendary', hp: 150, attack: 30, defense: 20, speed: 15 },
+            { id: 2, name: 'Ледяной волк', icon: '🐺', rarity: 'epic', hp: 120, attack: 25, defense: 15, speed: 20 },
+            { id: 3, name: 'Каменный голем', icon: '🗿', rarity: 'rare', hp: 180, attack: 15, defense: 35, speed: 5 },
+            { id: 4, name: 'Лесной эльф', icon: '🧝', rarity: 'rare', hp: 100, attack: 20, defense: 10, speed: 30 },
+            { id: 5, name: 'Грозовой феникс', icon: '🦅', rarity: 'legendary', hp: 130, attack: 35, defense: 15, speed: 25 },
+            { id: 6, name: 'Теневой ниндзя', icon: '🥷', rarity: 'epic', hp: 110, attack: 28, defense: 12, speed: 35 },
+            { id: 7, name: 'Водный элементаль', icon: '🌊', rarity: 'rare', hp: 140, attack: 18, defense: 18, speed: 18 },
+            { id: 8, name: 'Пустынный скорпион', icon: '🦂', rarity: 'common', hp: 90, attack: 22, defense: 8, speed: 15 },
+            { id: 9, name: 'Горный тролль', icon: '👹', rarity: 'common', hp: 160, attack: 20, defense: 25, speed: 8 },
+            { id: 10, name: 'Небесный ангел', icon: '👼', rarity: 'legendary', hp: 110, attack: 25, defense: 20, speed: 28 },
+            { id: 11, name: 'Болотная жаба', icon: '🐸', rarity: 'common', hp: 100, attack: 15, defense: 12, speed: 10 },
+            { id: 12, name: 'Призрачный рыцарь', icon: '👻', rarity: 'epic', hp: 125, attack: 26, defense: 16, speed: 22 },
+        ];
+
+        // Achievements database
+        const achievementsDatabase = [
+            { id: 'first_win', icon: '🏆', name: 'Первая победа', condition: (state) => state.user.stats.wins >= 1 },
+            { id: 'ten_wins', icon: '⭐', name: '10 побед', condition: (state) => state.user.stats.wins >= 10 },
+            { id: 'collector', icon: '📦', name: 'Коллекционер', condition: (state) => state.user.ownedCreatures.length >= 5 },
+            { id: 'legendary', icon: '💎', name: 'Легендарный', condition: (state) => state.user.ownedCreatures.some(c => c.rarity === 'legendary') },
+            { id: 'rich', icon: '💰', name: 'Богач', condition: (state) => state.user.stars >= 100 },
+            { id: 'warrior', icon: '⚔️', name: 'Воин', condition: (state) => state.user.stats.battles >= 50 },
+            { id: 'master', icon: '🎖️', name: 'Мастер', condition: (state) => (state.user.stats.wins / Math.max(state.user.stats.battles, 1)) >= 0.7 },
+            { id: 'speed', icon: '⚡', name: 'Скорость', condition: (state) => state.user.stats.wins >= 5 },
+        ];
+
+        // Initialize game
+        function initGame() {
+            loadGameState();
+            
+            // Give starter creatures
+            if (gameState.user.ownedCreatures.length === 0) {
+                giveStarterCreatures();
+            }
+
+            // Set username
+            document.getElementById('username').textContent = gameState.user.username;
+            document.getElementById('profileName').textContent = gameState.user.username;
+            
+            updateUI();
+            renderCollection();
+            renderProfile();
+            renderTeamBuilder();
+            
+            showNotification('Добро пожаловать в Crystal Clash! 🎮');
+        }
+
+        function giveStarterCreatures() {
+            // Give 3 random common/rare creatures to start
+            const starters = [8, 9, 11]; // Common creatures
+            starters.forEach(id => {
+                const creature = { ...creatureDatabase.find(c => c.id === id) };
+                creature.uniqueId = Date.now() + Math.random();
+                creature.level = 1;
+                creature.currentHp = creature.hp;
+                gameState.user.ownedCreatures.push(creature);
+            });
+            
+            // Set default team
+            gameState.user.currentTeam = gameState.user.ownedCreatures.slice(0, 3).map(c => c.uniqueId);
+            
+            saveGameState();
+        }
+
+        function updateUI() {
+            document.getElementById('userLevel').textContent = gameState.user.level;
+            document.getElementById('starsCount').textContent = gameState.user.stars;
+            document.getElementById('gemsCount').textContent = gameState.user.gems;
+            
+            // Update profile stats
+            document.getElementById('totalBattles').textContent = gameState.user.stats.battles;
+            document.getElementById('totalWins').textContent = gameState.user.stats.wins;
+            const winRate = gameState.user.stats.battles > 0 
+                ? Math.round((gameState.user.stats.wins / gameState.user.stats.battles) * 100)
+                : 0;
+            document.getElementById('winRate').textContent = winRate + '%';
+            
+            // Update rank
+            let rank = 'Новичок';
+            if (gameState.user.stats.wins >= 50) rank = 'Легенда';
+            else if (gameState.user.stats.wins >= 25) rank = 'Мастер';
+            else if (gameState.user.stats.wins >= 10) rank = 'Эксперт';
+            else if (gameState.user.stats.wins >= 5) rank = 'Боец';
+            document.getElementById('profileRank').textContent = rank;
+        }
+
+        function switchScreen(screenName) {
+            // Update nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update screens
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+            
+            if (screenName === 'battle') {
+                document.getElementById('battleScreen').classList.add('active');
+                renderBattleTeams();
+            } else if (screenName === 'collection') {
+                document.getElementById('collectionScreen').classList.add('active');
+                renderCollection();
+            } else if (screenName === 'shop') {
+                document.getElementById('shopScreen').classList.add('active');
+            } else if (screenName === 'profile') {
+                document.getElementById('profileScreen').classList.add('active');
+                renderProfile();
+            } else if (screenName === 'teamBuilder') {
+                document.getElementById('teamBuilderScreen').classList.add('active');
+                renderTeamBuilder();
+            }
+            
+            gameState.currentScreen = screenName;
+        }
+
+        function renderBattleTeams() {
+            const playerTeamDiv = document.getElementById('playerTeam');
+            const enemyTeamDiv = document.getElementById('enemyTeam');
+            
+            playerTeamDiv.innerHTML = '';
+            enemyTeamDiv.innerHTML = '';
+            
+            // Render player team
+            const playerCreatures = gameState.user.currentTeam.map(id => 
+                gameState.user.ownedCreatures.find(c => c.uniqueId === id)
+            ).filter(c => c);
+            
+            playerCreatures.forEach(creature => {
+                playerTeamDiv.innerHTML += createCreatureSlotHTML(creature);
+            });
+            
+            // Fill empty slots
+            for (let i = playerCreatures.length; i < 5; i++) {
+                playerTeamDiv.innerHTML += '<div class="creature-slot empty">Пусто</div>';
+            }
+            
+            // Generate enemy team
+            for (let i = 0; i < 5; i++) {
+                const randomCreature = creatureDatabase[Math.floor(Math.random() * creatureDatabase.length)];
+                const enemy = { ...randomCreature };
+                enemy.currentHp = enemy.hp;
+                enemy.uniqueId = 'enemy_' + i;
+                enemyTeamDiv.innerHTML += createCreatureSlotHTML(enemy);
+            }
+        }
+
+        function createCreatureSlotHTML(creature) {
+            const hpPercent = (creature.currentHp / creature.hp) * 100;
+            return `
+                <div class="creature-slot" data-id="${creature.uniqueId}">
+                    <div class="creature-icon">${creature.icon}</div>
+                    <div class="creature-info">
+                        <div class="creature-name">${creature.name}</div>
+                        <div class="creature-hp-bar">
+                            <div class="creature-hp-fill" style="width: ${hpPercent}%"></div>
+                        </div>
+                        <div class="creature-stats">⚔️${creature.attack} 🛡️${creature.defense} ⚡${creature.speed}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function startBattle() {
+            if (gameState.battleInProgress) return;
+            
+            const playerCreatures = gameState.user.currentTeam.map(id => 
+                gameState.user.ownedCreatures.find(c => c.uniqueId === id)
+            ).filter(c => c);
+            
+            if (playerCreatures.length === 0) {
+                showNotification('Сначала соберите команду!');
+                return;
+            }
+            
+            gameState.battleInProgress = true;
+            document.getElementById('battleBtn').disabled = true;
+            document.getElementById('battleStatus').textContent = '⚔️ Битва началась!';
+            
+            // Reset HP
+            playerCreatures.forEach(c => c.currentHp = c.hp);
+            
+            // Generate enemy team
+            const enemyCreatures = [];
+            for (let i = 0; i < 5; i++) {
+                const randomCreature = creatureDatabase[Math.floor(Math.random() * creatureDatabase.length)];
+                const enemy = { ...randomCreature };
+                enemy.currentHp = enemy.hp;
+                enemy.uniqueId = 'enemy_' + i;
+                enemyCreatures.push(enemy);
+            }
+            
+            const battleLog = document.getElementById('battleLog');
+            battleLog.innerHTML = '';
+            
+            // Battle simulation
+            let round = 1;
+            const maxRounds = 20;
+            
+            const battleInterval = setInterval(() => {
+                addBattleLog(`--- Раунд ${round} ---`);
+                
+                // Combine and sort by speed
+                const allCreatures = [
+                    ...playerCreatures.map(c => ({ ...c, isPlayer: true })),
+                    ...enemyCreatures.map(c => ({ ...c, isPlayer: false }))
+                ].filter(c => c.currentHp > 0).sort((a, b) => b.speed - a.speed);
+                
+                // Each creature attacks
+                allCreatures.forEach(attacker => {
+                    if (attacker.currentHp <= 0) return;
+                    
+                    const enemies = attacker.isPlayer ? 
+                        enemyCreatures.filter(c => c.currentHp > 0) :
+                        playerCreatures.filter(c => c.currentHp > 0);
+                    
+                    if (enemies.length === 0) return;
+                    
+                    const target = enemies[Math.floor(Math.random() * enemies.length)];
+                    const damage = Math.max(1, attacker.attack - target.defense * 0.3 + Math.random() * 10);
+                    target.currentHp -= damage;
+                    
+                    const attackerName = attacker.isPlayer ? `Ваш ${attacker.name}` : attacker.name;
+                    const targetName = attacker.isPlayer ? target.name : `Ваш ${target.name}`;
+                    
+                    addBattleLog(`${attackerName} атакует ${targetName} и наносит ${Math.round(damage)} урона!`);
+                    
+                    if (target.currentHp <= 0) {
+                        addBattleLog(`💀 ${targetName} повержен!`);
+                    }
+                    
+                    updateCreatureHP(target);
+                });
+                
+                // Check win condition
+                const playerAlive = playerCreatures.some(c => c.currentHp > 0);
+                const enemyAlive = enemyCreatures.some(c => c.currentHp > 0);
+                
+                if (!playerAlive || !enemyAlive || round >= maxRounds) {
+                    clearInterval(battleInterval);
+                    endBattle(playerAlive && !enemyAlive);
+                }
+                
+                round++;
+            }, 1500);
+        }
+
+        function updateCreatureHP(creature) {
+            const slot = document.querySelector(`[data-id="${creature.uniqueId}"]`);
+            if (slot) {
+                const hpFill = slot.querySelector('.creature-hp-fill');
+                const hpPercent = Math.max(0, (creature.currentHp / creature.hp) * 100);
+                hpFill.style.width = hpPercent + '%';
+            }
+        }
+
+        function addBattleLog(message) {
+            const battleLog = document.getElementById('battleLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = message;
+            battleLog.appendChild(entry);
+            battleLog.scrollTop = battleLog.scrollHeight;
+        }
+
+        function endBattle(victory) {
+            gameState.battleInProgress = false;
+            document.getElementById('battleBtn').disabled = false;
+            
+            gameState.user.stats.battles++;
+            
+            if (victory) {
+                gameState.user.stats.wins++;
+                const reward = Math.floor(Math.random() * 30) + 20;
+                gameState.user.gems += reward;
+                
+                document.getElementById('battleStatus').textContent = '🎉 Победа!';
+                addBattleLog(`🎉 ПОБЕДА! Награда: ${reward} 💎`);
+                showNotification(`Победа! +${reward} кристаллов!`);
+            } else {
+                gameState.user.stats.losses++;
+                document.getElementById('battleStatus').textContent = '😔 Поражение';
+                addBattleLog('😔 Поражение... Попробуйте снова!');
+                showNotification('Поражение. Улучшите команду!');
+            }
+            
+            checkAchievements();
+            updateUI();
+            saveGameState();
+        }
+
+        function renderCollection() {
+            const grid = document.getElementById('collectionGrid');
+            grid.innerHTML = '';
+            
+            creatureDatabase.forEach(creature => {
+                const owned = gameState.user.ownedCreatures.find(c => c.id === creature.id);
+                const rarityClass = `rarity-${creature.rarity}`;
+                
+                grid.innerHTML += `
+                    <div class="creature-card ${owned ? 'owned' : 'locked'}" onclick="showCreatureDetails(${creature.id})">
+                        <div class="creature-card-icon">${creature.icon}</div>
+                        <div class="creature-card-name">${owned ? creature.name : '???'}</div>
+                        <div class="creature-card-rarity ${rarityClass}">
+                            ${owned ? creature.rarity.toUpperCase() : 'LOCKED'}
+                        </div>
+                        ${owned ? `
+                            <div class="creature-card-stats">
+                                <span>❤️${creature.hp}</span>
+                                <span>⚔️${creature.attack}</span>
+                                <span>🛡️${creature.defense}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function showCreatureDetails(creatureId) {
+            const creature = creatureDatabase.find(c => c.id === creatureId);
+            const owned = gameState.user.ownedCreatures.find(c => c.id === creatureId);
+            
+            if (!owned) {
+                showNotification('Существо ещё не открыто!');
+                return;
+            }
+            
+            showModal(
+                `${creature.icon} ${creature.name}`,
+                `
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <div style="font-size: 60px; margin-bottom: 10px;">${creature.icon}</div>
+                        <div style="font-size: 12px; opacity: 0.8; text-transform: uppercase; color: var(--rarity-color);">
+                            ${creature.rarity}
+                        </div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-bottom: 15px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px;">
+                            <div>❤️ HP: ${creature.hp}</div>
+                            <div>⚔️ Атака: ${creature.attack}</div>
+                            <div>🛡️ Защита: ${creature.defense}</div>
+                            <div>⚡ Скорость: ${creature.speed}</div>
+                        </div>
+                    </div>
+                `
+            );
+        }
+
+        function renderTeamBuilder() {
+            const slotsDiv = document.getElementById('teamSlots');
+            slotsDiv.innerHTML = '';
+            
+            for (let i = 0; i < 5; i++) {
+                const creatureId = gameState.user.currentTeam[i];
+                const creature = creatureId ? gameState.user.ownedCreatures.find(c => c.uniqueId === creatureId) : null;
+                
+                if (creature) {
+                    slotsDiv.innerHTML += `
+                        <div class="team-slot filled" onclick="selectCreatureForSlot(${i})">
+                            <div class="creature-icon">${creature.icon}</div>
+                            <div class="creature-info">
+                                <div class="creature-name">${creature.name}</div>
+                                <div class="creature-stats">⚔️${creature.attack} 🛡️${creature.defense} ⚡${creature.speed}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    slotsDiv.innerHTML += `
+                        <div class="team-slot" onclick="selectCreatureForSlot(${i})">
+                            <div style="text-align: center; width: 100%; opacity: 0.6;">
+                                + Добавить существо (слот ${i + 1})
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        let currentSlotSelection = null;
+
+        function selectCreatureForSlot(slotIndex) {
+            currentSlotSelection = slotIndex;
+            
+            const modalBody = gameState.user.ownedCreatures.map((creature, idx) => `
+                <div class="creature-card owned" onclick="assignCreatureToSlot(${idx})" style="margin-bottom: 10px;">
+                    <div class="creature-card-icon" style="height: 60px; font-size: 30px;">${creature.icon}</div>
+                    <div class="creature-card-name">${creature.name}</div>
+                    <div class="creature-card-stats">
+                        <span>⚔️${creature.attack}</span>
+                        <span>🛡️${creature.defense}</span>
+                        <span>⚡${creature.speed}</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            showModal('Выберите существо', modalBody);
+        }
+
+        function assignCreatureToSlot(creatureIndex) {
+            const creature = gameState.user.ownedCreatures[creatureIndex];
+            gameState.user.currentTeam[currentSlotSelection] = creature.uniqueId;
+            closeModal();
+            renderTeamBuilder();
+            showNotification(`${creature.name} добавлен в команду!`);
+        }
+
+        function saveTeam() {
+            saveGameState();
+            showNotification('Команда сохранена!');
+            switchScreen('battle');
+        }
+
+        function summonCreature(type) {
+            const cost = type === 'basic' ? 50 : 150;
+            
+            if (gameState.user.gems < cost) {
+                showNotification('Недостаточно кристаллов!');
+                return;
+            }
+            
+            gameState.user.gems -= cost;
+            
+            // Determine rarity chances
+            let rarityRoll = Math.random();
+            let rarity;
+            
+            if (type === 'premium') {
+                if (rarityRoll < 0.05) rarity = 'legendary';
+                else if (rarityRoll < 0.25) rarity = 'epic';
+                else if (rarityRoll < 0.70) rarity = 'rare';
+                else rarity = 'common';
+            } else {
+                if (rarityRoll < 0.02) rarity = 'legendary';
+                else if (rarityRoll < 0.10) rarity = 'epic';
+                else if (rarityRoll < 0.40) rarity = 'rare';
+                else rarity = 'common';
+            }
+            
+            // Get random creature of that rarity
+            const possibleCreatures = creatureDatabase.filter(c => c.rarity === rarity);
+            const newCreature = { ...possibleCreatures[Math.floor(Math.random() * possibleCreatures.length)] };
+            newCreature.uniqueId = Date.now() + Math.random();
+            newCreature.level = 1;
+            newCreature.currentHp = newCreature.hp;
+            
+            gameState.user.ownedCreatures.push(newCreature);
+            
+            showModal(
+                `🎉 Получено существо!`,
+                `
+                    <div style="text-align: center;">
+                        <div style="font-size: 80px; margin-bottom: 15px;">${newCreature.icon}</div>
+                        <div style="font-size: 20px; font-weight: 600; margin-bottom: 10px;">${newCreature.name}</div>
+                        <div style="font-size: 14px; text-transform: uppercase; opacity: 0.8; margin-bottom: 20px;">
+                            ${newCreature.rarity}
+                        </div>
+                        <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>❤️ HP: ${newCreature.hp}</div>
+                                <div>⚔️ Атака: ${newCreature.attack}</div>
+                                <div>🛡️ Защита: ${newCreature.defense}</div>
+                                <div>⚡ Скорость: ${newCreature.speed}</div>
+                            </div>
+                        </div>
+                    </div>
+                `
+            );
+            
+            checkAchievements();
+            updateUI();
+            renderCollection();
+            saveGameState();
+        }
+
+        function buyWithStars(itemId, price) {
+            // In real implementation, this would use Telegram Stars API
+            // For demo, we'll simulate it
+            
+            if (confirm(`Купить за ${price} ⭐ звёзд?`)) {
+                // Simulate purchase
+                showNotification('В реальной версии здесь будет оплата через Telegram Stars');
+                
+                // For demo purposes, give the item
+                if (itemId.startsWith('gems_')) {
+                    const amount = parseInt(itemId.split('_')[1]);
+                    gameState.user.gems += amount;
+                    gameState.user.stars += price; // In real version, stars come from payment
+                    showNotification(`Получено ${amount} кристаллов!`);
+                } else if (itemId.startsWith('artifact_')) {
+                    gameState.user.artifacts.push(itemId);
+                    gameState.user.stars += price;
+                    showNotification('Получен редкий артефакт!');
+                } else {
+                    gameState.user.stars += price;
+                    showNotification('Предмет получен!');
+                }
+                
+                updateUI();
+                saveGameState();
+            }
+        }
+
+        function renderProfile() {
+            // Render achievements
+            const achievementsGrid = document.getElementById('achievementsGrid');
+            achievementsGrid.innerHTML = '';
+            
+            achievementsDatabase.forEach(achievement => {
+                const unlocked = gameState.user.achievements.includes(achievement.id);
+                achievementsGrid.innerHTML += `
+                    <div class="achievement ${unlocked ? '' : 'locked'}" title="${achievement.name}">
+                        ${achievement.icon}
+                    </div>
+                `;
+            });
+            
+            // Render leaderboard (fake data for demo)
+            const leaderboard = document.getElementById('leaderboardList');
+            leaderboard.innerHTML = '';
+            
+            const fakeLeaders = [
+                { name: 'DragonMaster', wins: 150, rank: 1 },
+                { name: 'IceQueen', wins: 142, rank: 2 },
+                { name: 'ShadowNinja', wins: 138, rank: 3 },
+                { name: gameState.user.username, wins: gameState.user.stats.wins, rank: 42 },
+                { name: 'FireLord', wins: 95, rank: 5 },
+            ].sort((a, b) => b.wins - a.wins);
+            
+            fakeLeaders.forEach((leader, index) => {
+                const isTop = index < 3;
+                const isPlayer = leader.name === gameState.user.username;
+                
+                leaderboard.innerHTML += `
+                    <div class="leaderboard-item" style="${isPlayer ? 'background: rgba(255,255,255,0.1);' : ''}">
+                        <div class="leaderboard-rank ${isTop ? 'top' : ''}">${index + 1}</div>
+                        <div class="leaderboard-info">
+                            <div class="leaderboard-name">${leader.name} ${isPlayer ? '(Вы)' : ''}</div>
+                            <div class="leaderboard-score">${leader.wins} побед</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function checkAchievements() {
+            achievementsDatabase.forEach(achievement => {
+                if (!gameState.user.achievements.includes(achievement.id)) {
+                    if (achievement.condition(gameState)) {
+                        gameState.user.achievements.push(achievement.id);
+                        showNotification(`🏆 Достижение разблокировано: ${achievement.name}!`);
+                    }
+                }
+            });
+        }
+
+        function showModal(title, body) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = body;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('active');
+            
+            setTimeout(() => {
+                notification.classList.remove('active');
+            }, 3000);
+        }
+
+        function saveGameState() {
+            localStorage.setItem('crystalClashState', JSON.stringify(gameState));
+        }
+
+        function loadGameState() {
+            const saved = localStorage.getItem('crystalClashState');
+            if (saved) {
+                const loadedState = JSON.parse(saved);
+                Object.assign(gameState, loadedState);
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', initGame);
+
+        // Telegram WebApp theme support
+        if (tg.colorScheme === 'dark') {
+            document.body.style.background = 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)';
+        }
+    </script>
+</body>
+</html>
